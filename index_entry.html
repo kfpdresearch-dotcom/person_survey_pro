@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>퍼슨(Person) — 따뜻한 노후 동행 진단</title>
+<title>퍼슨 간편 점검</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <style>
 /* 따뜻하고 편안한 독자적 챗봇 디자인 시스템 */
 :root {
@@ -120,7 +120,7 @@ body { background-color: #EFEFEF; display: flex; justify-content: center; align-
 .gauge-text { font-size: 40px; font-weight: 800; fill: var(--primary-dark); text-anchor: middle; }
 .gauge-sub { font-size: 14px; fill: var(--text-sub); text-anchor: middle; }
 
-/* 진단 텍스트 */
+/* 자세히 보기 글 */
 .diag-p { font-size: 14px; color: var(--text-main); line-height: 1.7; margin-bottom: 12px; background: var(--bg-color); padding: 14px; border-radius: 12px; }
 .week-tip { margin-top: 12px; padding: 12px 13px; background: #FFF9EC; border: 1px solid #EDDCA8; border-radius: 11px; font-size: 14.5px; line-height: 1.65; color: #6B5514; }
 .week-tip b { font-weight: 800; color: #8A6D12; }
@@ -135,7 +135,7 @@ body { background-color: #EFEFEF; display: flex; justify-content: center; align-
 .skip-btn { width: 100%; margin-top: 10px; padding: 13px; background: #fff; border: 1.5px dashed var(--border-light); border-radius: var(--radius-md); color: var(--text-sub); font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
 .skip-btn:active { background: var(--bg-color); border-color: var(--primary); color: var(--primary-dark); }
 
-/* ===== 상세 진단 강조 ===== */
+/* ===== 자세히 보기 강조 ===== */
 .diag-p b { font-weight: 800; }
 .hl-num { color: var(--primary-dark); font-weight: 800; }
 .hl-quote { color: var(--primary-dark); font-weight: 800; }
@@ -166,12 +166,29 @@ body { background-color: #EFEFEF; display: flex; justify-content: center; align-
 .crisis-title { font-size: 16.5px; font-weight: 800; color: #9C5A2E; margin-bottom: 9px; }
 .crisis-body { font-size: 15px; line-height: 1.7; color: var(--text-main); margin-bottom: 11px; }
 .crisis-line { font-size: 15.5px; font-weight: 800; color: #9C5A2E; background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+
+/* 서비스 카드(심화와 같은 모양) */
+.svc-tier-label { font-size: 16.5px; font-weight: 800; color: var(--primary-dark); margin: 20px 0 10px; display: flex; align-items: center; gap: 6px; }
+.svc-card { background: #fff; border: 1.5px solid var(--border-light); border-radius: var(--radius-md); padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+.svc-card.tier1 { border-color: var(--primary); background: linear-gradient(180deg, #FDFDFB 0%, #F5F8F4 100%); }
+.svc-domain-chip { display: inline-block; font-size: 11px; font-weight: 800; color: var(--primary-dark); background: var(--primary-light); border-radius: 6px; padding: 3px 8px; margin-bottom: 8px; }
+.svc-title { font-size: 19px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+.svc-desc { font-size: 15.5px; color: var(--text-sub); line-height: 1.6; margin-bottom: 10px; }
+.svc-reason { font-size: 15px; line-height: 1.65; color: #5A4E2E; background: #FFFCF0; border: 1px solid #F0E4C0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.svc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; flex-wrap: wrap; }
+.nav-badge { font-size: 10px; font-weight: 800; color: #fff; background: var(--primary-dark); border-radius: 6px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; letter-spacing: 0.05em; }
 </style>
+<link href="life/life.css" rel="stylesheet"><!-- 생애주기 확장 화면 스타일 -->
 </head>
 <body>
 
 <div id="app"></div>
 
+<!-- 생애주기 확장: 문항·서비스 자료와 공통 규칙 -->
+<script>const LIFE_MODE = 'light';</script>
+<script src="life/data.js"></script>
+<script src="life/old_questions.js"></script>
+<script src="life/rules.js"></script>
 <script>
 // ============================================================
 // 1. 데이터셋 (소개, 문구 변경 및 호환성 보장)
@@ -180,13 +197,9 @@ const QUESTIONS = [
   { id: 'intro', domain: "소개", q: [
     "반갑습니다, 어르신! 😊\n저는 어르신의 일상과 건강을 함께 보듬어 드리는 '퍼슨'이에요 🌿",
     "어르신께서 더 행복하고 편안한 하루하루를 보내실 수 있도록, 몇 가지 여쭤보고 싶은 것이 있어요. 잠시 시간 괜찮으실까요?",
-    "10분 정도면 충분하고, 답변해 주신 내용은 익명 처리되어 안전하게 보관되니 편안한 마음으로 말씀해 주세요!",
+    "10분 정도면 충분하고, 답변해 주신 내용은 지금 이 기기에만 저장되니 편안한 마음으로 말씀해 주세요!",
     "✅ 이 점검은 어르신께 도움이 될 만한 돌봄·생활 서비스를 찾아 드리는 것이에요.\n🚫 다만 병이 있는지 없는지는 알 수 없어요. 몸이 불편하시면 꼭 의사 선생님을 만나보셔야 해요."
   ], options: ["네, 시작할게요!"] },
-  { id: 'consent', domain: "사전 동의", q: [
-    "어르신께 꼭 맞는 건강 관리와 맞춤 서비스를 추천해 드리려면, 최소한의 개인정보와 건강·마음에 관한 정보 수집 동의가 필요해요 📋",
-    "내용에 동의하시고 생활 점검을 시작해 보시겠어요? 😊"
-  ], options: ["네, 모두 동의합니다", "조금 더 설명이 필요해요"] },
 
   { id: 1, domain: "A. 기본정보", q: [
     "동의해 주셔서 감사합니다! 🙏 그럼 이제 본격적으로 시작해 볼게요.",
@@ -295,6 +308,7 @@ function getCases() {
 // 2. 동적 맞춤 공감 피드백 (모바일 지원 위해 '?.' 모두 회피)
 // ============================================================
 function generateDynamicEmpathy(domain, answers) {
+  if (!isOld()) return lifeEmpathy(domain);
   if (domain === "소개" || domain === "사전 동의") return null;
   const get = (id) => (answers[id] && answers[id].ans) || "";
   const has = (id, kw) => get(id).includes(kw);
@@ -412,44 +426,47 @@ function generateDynamicEmpathy(domain, answers) {
 // 3. App State & Engine
 // ============================================================
 const STATE = {
-  screen: 'chat', 
+  screen: 'consent',
   qIdx: 0,
   answers: {},
-  resultTab: 'domains',
+  pack: 'full',
+  resultMode: 'tabs',
+  resultTab: 'summary',
   notice: null  // { pos: 'before'|'after', text: '...' } — 되돌아가기/재질문 안내
 };
 
+</script>
+<script src="life/life.js"></script>
+<script>
 function render() {
   const app = document.getElementById('app');
   app.innerHTML = '';
   
-  if (STATE.screen === 'chat') app.appendChild(renderChat());
+  if (STATE.screen === 'consent') app.appendChild(renderConsent());
+  else if (STATE.screen === 'profile') app.appendChild(renderProfile());
+  else if (STATE.screen === 'sos') app.appendChild(renderSos());
+  else if (STATE.screen === 'chat') app.appendChild(renderChat());
   else if (STATE.screen === 'result') app.appendChild(renderResult());
   else if (STATE.screen === 'admin') app.appendChild(renderAdmin());
 }
 
 // ===== Chat Screen =====
 function renderChat() {
-  const q = QUESTIONS[STATE.qIdx];
+  const AQ = lifeQuestions();
+  const q = AQ[STATE.qIdx];
   const div = document.createElement('div');
   div.style.cssText = 'display:flex; flex-direction:column; height:100%;';
 
-  // 실제 문항 진행도 계산 (intro와 consent 제외)
-  const actualQuestions = QUESTIONS.filter(item => typeof item.id === 'number');
-  const totalNum = actualQuestions.length;
-  const currentNum = typeof q.id === 'number' ? q.id : 0;
-  const progressText = currentNum > 0
-    ? `${softLabel(q.domain)} · ${currentNum}/${totalNum}`
-    : softLabel(q.domain);
-  const progressPercent = currentNum > 0 ? (currentNum / totalNum) * 100 : 0;
+  const pg = lifeProgress(AQ, STATE.qIdx), progressText = pg.text, progressPercent = pg.pct;
 
   // 상단 네비게이션
   const top = document.createElement('div');
   top.className = 'top-nav';
   top.innerHTML = `
     <div class="nav-header">
-      <div class="nav-title">퍼슨 노후 동행 진단</div>
+      <div class="nav-title">${LR.G[STATE.stage]} 간편 점검</div>
       <div class="nav-prog">${progressText}</div>
+      <button class="nav-sos" onclick="openSos()">긴급 전화</button>
     </div>
     <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${progressPercent}%"></div></div>
   `;
@@ -461,7 +478,7 @@ function renderChat() {
   chatBody.id = 'chat-body';
 
   for (let i = 0; i <= STATE.qIdx; i++) {
-    const qData = QUESTIONS[i];
+    const qData = AQ[i];
     
     // 되돌아왔을 때 안내 말풍선 (현재 질문 앞에 표시)
     if (i === STATE.qIdx && STATE.notice && STATE.notice.pos === 'before') {
@@ -502,7 +519,7 @@ function renderChat() {
     }
 
     // 영역 전환 시 채팅형 공감 피드백 출력 (포인트 UI 적용)
-    const nextQ = QUESTIONS[i+1];
+    const nextQ = AQ[i+1];
     if (STATE.answers[qData.id] && (!nextQ || nextQ.domain !== qData.domain)) {
       const empText = generateDynamicEmpathy(qData.domain, STATE.answers);
       if (empText) {
@@ -523,7 +540,9 @@ function renderChat() {
   ctrl.className = 'input-area';
   ctrl.innerHTML = '';
 
-  if (q.options) {
+  if (q.multi) {
+    ctrl.appendChild(lifeMulti(q));
+  } else if (q.options) {
     const grid = document.createElement('div');
     grid.className = 'opt-grid';
     q.options.forEach(opt => {
@@ -532,11 +551,7 @@ function renderChat() {
       btn.innerHTML = `<span>${opt}</span> <span style="color:var(--primary); font-weight:800;">➔</span>`;
       
       // '조금 더 설명이 필요해요' 처리 (진행 방해 방지용 데모 우회)
-      if (opt === "조금 더 설명이 필요해요") {
-        btn.onclick = () => alert("원활한 맞춤 진단 진행을 위해 필수 수집 동의가 필요합니다. 동의를 눌러주세요.");
-      } else {
-        btn.onclick = () => answerQuestion(opt);
-      }
+      btn.onclick = () => answerQuestion(opt);
       grid.appendChild(btn);
     });
     ctrl.appendChild(grid);
@@ -607,18 +622,19 @@ function validateAnswer(q, ansText) {
 // 이전 질문으로 되돌아가기
 function goBack() {
   if (STATE.qIdx === 0 || STATE.screen !== 'chat') return;
-  delete STATE.answers[QUESTIONS[STATE.qIdx].id];
+  const AQ = lifeQuestions();
+  delete STATE.answers[AQ[STATE.qIdx].id];
   STATE.qIdx--;
-  delete STATE.answers[QUESTIONS[STATE.qIdx].id];
+  delete STATE.answers[AQ[STATE.qIdx].id];
   STATE.notice = { pos: 'before', text: "아이고, 잘못 누르셨군요! 😊 괜찮아요.\n방금 질문을 다시 여쭤볼게요." };
   render();
 }
 
-function answerQuestion(ansText) {
-  const currentQ = QUESTIONS[STATE.qIdx];
+function answerQuestion(ansText, idx) {
+  const currentQ = lifeQuestions()[STATE.qIdx];
 
   // 잘못된 입력이면 저장하지 않고 재질문
-  const errMsg = validateAnswer(currentQ, ansText);
+  const errMsg = typeof currentQ.id === 'number' ? validateAnswer(currentQ, ansText) : null;
   if (errMsg) {
     STATE.notice = { pos: 'after', text: errMsg };
     render();
@@ -626,101 +642,35 @@ function answerQuestion(ansText) {
   }
 
   STATE.notice = null;
-  STATE.answers[currentQ.id] = { domain: currentQ.domain, ans: ansText };
+  const crisis = lifeStore(currentQ, ansText, idx);
 
-  if (STATE.qIdx < QUESTIONS.length - 1) {
-    STATE.qIdx++;
-    render();
-  } else {
-    saveCaseToStorage();
-    STATE.screen = 'result';
-    render();
-  }
+  let next = 'chat';
+  if (STATE.qIdx < lifeQuestions().length - 1) STATE.qIdx++;
+  else { saveCaseToStorage(); next = 'result'; STATE.resultTab = isOld() ? 'domains' : 'summary'; }
+  if (crisis) { STATE.sos = crisis; STATE.back = next; STATE.screen = 'sos'; }
+  else STATE.screen = next;
+  render();
 }
 
 // ============================================================
 // 4. Result Engine (프로토타입 수준 차트 및 로직 연동)
 // ============================================================
+function resetToSelect() { lifeSeed(); STATE.screen = STATE.cs.base ? 'profile' : 'consent'; render(); }
+const lifeSaveCase = () => saveCaseToStorage();
 function saveCaseToStorage() {
   const cases = getCases();
   const newCase = {
     caseId: 'CASE-' + Date.now().toString().slice(-6),
     createdAt: new Date().toISOString(),
-    answers: STATE.answers,
-    score: calculateLifeScore()
+    answers: JSON.parse(JSON.stringify(STATE.answers)),
+    ...lifeCaseInfo()
   };
   cases.push(newCase);
   safeSetItem('purson_cases', JSON.stringify(cases));
 }
 
-// 8개 영역 점수화 로직 (100점 만점)
-function calcDomainScores() {
-  const a = STATE.answers;
-  const getOptScore = (ans, opts, scores) => {
-    if (!ans) return 50; 
-    const idx = opts.indexOf(ans.ans);
-    return idx >= 0 ? scores[idx] : 50;
-  };
-  
-  // B. 신체 건강
-  let b = 0;
-  b += getOptScore(a[7], ["아주 좋아요", "괜찮은 편이에요", "그저 그래요", "힘든 편이에요", "많이 힘들어요"], [100, 80, 60, 30, 0]);
-  b += getOptScore(a[8], ["기운이 괜찮아요", "가끔 기운이 달려요", "자주 지쳐요", "늘 기운이 없어요"], [100, 70, 30, 0]);
-  b += getOptScore(a[9], ["없어요", "한 가지 관리 중", "두세 가지 관리 중", "네 가지 이상 관리 중"], [100, 70, 40, 0]);
-  b += getOptScore(a[10], ["거의 없어요", "가끔 불편해요", "하고 싶은 일을 못 할 만큼 힘들어요"], [100, 60, 0]);
-  b += getOptScore(a[11], ["없어요", "한 번 있어요", "두 번 이상 있어요"], [100, 50, 0]);
-  
-  // C. 일상 기능
-  let c = 0;
-  c += getOptScore(a[12], ["완전 자립 (도움 불필요)", "부분 도움 필요", "전적으로 도움 필요"], [100, 50, 0]);
-  c += getOptScore(a[13], ["스스로 잘함", "1~2가지 도움이 필요함", "3가지 이상 도움이 필요함"], [100, 50, 0]);
-  
-  // D. 인지 건강
-  let d = 0;
-  d += getOptScore(a[14], ["별로 없어요", "가끔 불편해요", "자주 불편해요", "생활이 힘들 만큼 자주 그래요"], [100, 70, 30, 0]);
-  
-  // E. 정서 상태
-  let e = 0;
-  e += getOptScore(a[16], ["아니요, 여전히 즐거워요", "가끔 그래요", "자주 그래요"], [100, 55, 0]);
-  e += getOptScore(a[17], ["아니요, 괜찮아요", "가끔 그래요", "자주 그래요"], [100, 55, 0]);
-  e += getOptScore(a[18], ["네, 충분히 그래요", "대체로 그런 편이에요", "그저 그래요", "별로 그렇지 않아요"], [100, 75, 45, 10]);
-  
-  // F. 사회 관계
-  let f = 0;
-  f += getOptScore(a[19], ["있음", "없음"], [100, 0]);
-  f += getOptScore(a[20], ["거의 없어요", "가끔 그래요", "자주 그래요"], [100, 50, 0]);
-  f += getOptScore(a[21], ["주 1회 이상", "월 1~2회", "몇 달에 한 번", "거의 안 만남/없음"], [100, 70, 30, 0]);
-  
-  // G. 경제 재무
-  let g = 0;
-  g += getOptScore(a[22], ["잘하고 있어요", "어느 정도 해요", "도움이 필요해요"], [100, 60, 0]);
-  g += getOptScore(a[23], ["불안감 없음", "약간 불안함", "매우 불안함"], [100, 50, 0]);
-  
-  // H. 주거 환경
-  let h = getOptScore(a[24], ["불편함 없음 (안전함)", "문턱/욕실 등 약간 불편함", "개보수가 꼭 필요함"], [100, 60, 0]);
-  
-  // I. 여가 활동
-  let i = getOptScore(a[25], ["꾸준히 하는 취미가 있음", "가끔 함", "특별한 취미 없음"], [100, 50, 0]);
-  
-  const getStat = (score) => score >= 70 ? 'good' : score >= 40 ? 'manage' : 'risk';
-  
-  return [
-    { code: 'B', name: '신체 건강', score: Math.round(b/5), status: getStat(b/5) },
-    { code: 'C', name: '일상 기능', score: Math.round(c/2), status: getStat(c/2) },
-    { code: 'D', name: '인지 건강', score: Math.round(d), status: getStat(d) },
-    { code: 'E', name: '정서 상태', score: Math.round(e/3), status: getStat(e/3) },
-    { code: 'F', name: '사회 관계', score: Math.round(f/3), status: getStat(f/3) },
-    { code: 'G', name: '경제 재무', score: Math.round(g/2), status: getStat(g/2) },
-    { code: 'H', name: '주거 환경', score: Math.round(h),   status: getStat(h) },
-    { code: 'I', name: '여가 활동', score: Math.round(i),   status: getStat(i) }
-  ];
-}
-
-function calculateLifeScore() {
-  const domains = calcDomainScores();
-  const total = domains.reduce((sum, d) => sum + d.score, 0) / domains.length;
-  return Math.round(total);
-}
+// 점수와 등급을 매기지 않고, 어려움이 큰 곳부터 순서만 정한다
+function calcDomainScores() { lifeSync(); return LR.order(); }
 
 // 상세 내러티브 자동 생성 — 어르신의 실제 답변을 촘촘히 반영한 개인화 진단
 // 상세 진단 가독성: 핵심 수치·문구 자동 강조
@@ -745,7 +695,7 @@ function emph(t) {
   }).join('');
 }
 
-function generateNarrative(domains, score) {
+function generateNarrative(domains) {
   const a = STATE.answers;
   const g = (id) => (a[id] && a[id].ans) || "";
   const has = (id, kw) => g(id).includes(kw);
@@ -762,20 +712,18 @@ function generateNarrative(domains, score) {
   }
   const sex = g(1), house = g(3);
   const alone = house.includes("독거"), couple = house.includes("부부");
-  const sorted = [...domains].sort((x, y) => y.score - x.score);
-  const highest = sorted[0], lowest = sorted[sorted.length - 1];
-  const goods = domains.filter(d => d.status === 'good');
+  const lowest = domains[0], goods = domains.filter(d => !d.lv);
   const out = [];
 
   // P1. 어르신의 하루
   let p1 = `🌿 [어르신의 하루] ${ageText ? ageText + " " : ""}${sex ? sex + " " : ""}어르신, `;
   p1 += alone ? "혼자 하루를 꾸려가고 계십니다. " : couple ? "배우자분과 함께 지내고 계십니다. " : "지금의 자리에서 하루를 이어가고 계십니다. ";
-  p1 += `오늘 29가지 질문에 하나하나 답해주시느라 수고 많으셨어요. 그 이야기를 곰곰이 읽었습니다. `;
-  p1 += `가장 든든한 곳은 '${highest.name}'(${highest.score}점)이고, 가장 먼저 도와드릴 곳은 '${lowest.name}'(${lowest.score}점)${josa(lowest.name, '이에요', '예요')}. 하나씩 함께 풀어가 보겠습니다.`;
+  p1 += `오늘 ${lifeCount()}가지 질문에 하나하나 답해주시느라 수고 많으셨어요. 그 이야기를 곰곰이 읽었습니다. `;
+  if (lowest && lowest.lv) p1 += `가장 먼저 도와드릴 곳은 '${lowest.name}'${josa(lowest.name, '이에요', '예요')}. 하나씩 함께 풀어가 보겠습니다.`;
   out.push(p1);
 
   // P2. 몸 이야기
-  let p2 = `🩺 [몸 이야기] 신체 건강 ${byCode['B'].score}점. `;
+  let p2 = `🩺 [몸 이야기] `;
   const painHigh = has(10, "못 할 만큼"), painMid = has(10, "가끔 불편");
   const fallMulti = has(11, "두 번"), fallOnce = has(11, "한 번");
   const tired = has(8, "늘 기운") || has(8, "자주 지쳐");
@@ -789,18 +737,18 @@ function generateNarrative(domains, score) {
   p2 += tip(fallMulti || fallOnce ? "욕실 바닥에 미끄럼 방지 매트를 하나만 깔아보세요. 이것만으로도 많이 달라집니다."
     : painHigh || painMid ? "아픈 곳에 따뜻한 찜질을 하루 10분만 해보세요. 잠자리가 한결 편해지실 거예요."
     : "하루 10분, 집 앞을 천천히 한 바퀴 걸어보세요. 다리 힘은 그렇게 지켜집니다.");
-  out.push(p2);
+  if (byCode['B']) out.push(p2);
 
   // P3. 하루 살림
-  let p3 = `🧺 [하루 살림] 일상 기능 ${byCode['C'].score}점. `;
+  let p3 = `🧺 [하루 살림] `;
   if (has(12, "완전 자립")) p3 += `씻고, 차려 먹고, 집안일까지 스스로 해내고 계십니다. 매일 반복되는 그 일들이 결코 작은 일이 아니에요. 이건 어르신의 가장 큰 힘입니다. `;
   else if (has(12, "전적") || has(13, "3가지")) p3 += `일상 곳곳에서 도움이 필요하다고 하셨어요. 예전엔 혼자 하던 일을 부탁해야 할 때, 그 마음이 편치만은 않으셨을 겁니다. 도움을 받는 건 약해지는 게 아니라 스스로를 아끼는 일이에요. `;
   else p3 += `대부분은 스스로 하시고 몇 가지만 손이 필요하시네요. 그 몇 가지를 덜어드리면 하루가 훨씬 가벼워지실 거예요. `;
   p3 += tip("오늘 하루 하신 일을 달력에 한 줄만 적어보세요. 생각보다 많은 일을 해내고 계실 거예요.");
-  out.push(p3);
+  if (byCode['C']) out.push(p3);
 
   // P4. 기억과 마음
-  let p4 = `🧠 [기억과 마음] 인지 건강 ${byCode['D'].score}점, 정서 상태 ${byCode['E'].score}점. `;
+  let p4 = `🧠 [기억과 마음] `;
   if (has(14, "생활이 힘들") || has(14, "자주 불편")) p4 += `깜빡하는 일 때문에 생활이 불편하실 때가 있다고 하셨어요. 그때마다 '내가 왜 이러지' 싶어 놀라셨을 겁니다. 그 걱정, 혼자 안고 계시지 않아도 됩니다. `;
   else if (has(14, "가끔 불편")) p4 += `가끔 깜빡하는 일로 불편하시다고 하셨어요. 나이가 들면 누구에게나 찾아오는 일이니 너무 염려 마세요. `;
   else p4 += `깜빡하는 일로 불편하신 적은 별로 없다고 하셨네요. `;
@@ -812,10 +760,10 @@ function generateNarrative(domains, score) {
   p4 += `마음은 몸보다 천천히 나아지지만, 이야기 나눌 사람 한 분이 생기면 분명 달라집니다. 그 한 분을 퍼슨이 함께 찾아드리겠습니다.`;
   p4 += tip(depOften || depMild ? "오늘 딱 한 사람에게 전화를 걸어보세요. 용건이 없어도 괜찮습니다."
     : "좋았던 기억 하나를 떠올려 누군가에게 이야기해 보세요. 기억도 마음도 같이 깨어납니다.");
-  out.push(p4);
+  if (byCode['D']) out.push(p4);
 
   // P5. 사람과 즐거움
-  let p5 = `🤝 [사람과 즐거움] 사회 관계 ${byCode['F'].score}점. `;
+  let p5 = `🤝 [사람과 즐거움] `;
   const noConf = g(19) === "없음", lonely = has(20, "자주 그래요");
   if (noConf && lonely) p5 += `마음 편히 의논할 분이 없고, 혼자라고 느껴지실 때도 자주 있다고 하셨어요. 하루 종일 누구와도 말을 섞지 않는 날, 그런 날이 쌓이면 사람이 참 작아집니다. `;
   else if (noConf) p5 += `마음 편히 의논할 분이 곁에 없다고 하셨어요. 속 이야기를 삼키는 일이 많으셨겠습니다. `;
@@ -824,10 +772,10 @@ function generateNarrative(domains, score) {
   if (has(25, "없")) p5 += `꾸준히 즐기시는 취미가 없다고 하셨는데, 재미가 없으셔서가 아니라 아직 맞는 걸 못 만나셨을 뿐입니다. `;
   p5 += tip(noConf || lonely ? "예전에 자주 가시던 곳에 한 번만 다녀와 보세요. 시장이든, 경로당이든, 산책길이든요."
     : "가까운 분께 안부 전화를 한 통 걸어보세요. 받는 분도 기다렸을지 모릅니다.");
-  out.push(p5);
+  if (byCode['F']) out.push(p5);
 
   // P6. 살림과 우리 집
-  let p6 = `🏡 [살림과 우리 집] 경제 재무 ${byCode['G'].score}점, 주거 환경 ${byCode['H'].score}점. `;
+  let p6 = `🏡 [살림과 우리 집] `;
   if (has(22, "도움이 필요")) p6 += `살림과 돈 관리에 도움이 필요하다고 하셨어요. 숫자 앞에서 막막하셨던 때가 있으셨을 겁니다. `;
   else if (has(23, "매우")) p6 += `앞으로의 생활비가 많이 걱정된다고 하셨어요. 아직 닥치지 않은 일인데도 밤에 생각나는 게 돈 걱정이지요. `;
   else if (has(22, "잘하고")) p6 += `살림과 돈 관리를 잘 해오고 계시다고 하셨어요. 평생 몸에 밴 알뜰함 덕분일 겁니다. `;
@@ -837,168 +785,77 @@ function generateNarrative(domains, score) {
   p6 += `몰라서 못 받는 지원이 없도록, 퍼슨이 함께 하나하나 확인해 드리겠습니다. 혼자 알아보시느라 애쓰지 않으셔도 됩니다.`;
   p6 += tip(has(24, "개보수") ? "현관이나 욕실 문턱에 걸려 넘어질 만한 물건이 있는지 오늘 한 번만 둘러보세요."
     : "주민센터에 한 번 들러 '제가 받을 수 있는 지원이 있을까요' 하고 물어보세요. 의외로 있습니다.");
-  out.push(p6);
+  if (byCode['G']) out.push(p6);
 
   // P7. 퍼슨의 약속
   let p7 = `💚 [퍼슨의 약속] `;
   const concern = g(29), wish = g(30);
-  if (concern && concern !== "특별히 없어요") p7 += `"${esc(concern)}"${josa(concern, '이라', '라')}고 적어주셨지요. 이 한 줄을 가장 무겁게 읽었습니다. 첫 상담에서 이것부터 꺼내겠습니다. `;
-  p7 += `지금 가장 먼저 도와드릴 곳은 '${lowest.name}'${josa(lowest.name, '이에요', '예요')}. 한꺼번에 다 바꾸려 하지 않겠습니다. 어르신 속도에 맞춰 하나씩 함께 가겠습니다. `;
+  if (concern && !/특별히 없어요|건너뛰/.test(concern)) p7 += `"${esc(concern)}"${josa(concern, '이라', '라')}고 적어주셨지요. 이 한 줄을 가장 무겁게 읽었습니다. 첫 상담에서 이것부터 꺼내겠습니다. `;
+  if (lowest && lowest.lv) p7 += `지금 가장 먼저 도와드릴 곳은 '${lowest.name}'${josa(lowest.name, '이에요', '예요')}. 한꺼번에 다 바꾸려 하지 않겠습니다. 어르신 속도에 맞춰 하나씩 함께 가겠습니다. `;
   if (goods.length) p7 += `그리고 ${goods.map(d => "'" + d.name + "'").join(", ")}${goods.length > 1 ? '은 모두' : josa(goods[0].name, '은', '는')} 이미 아주 잘 지키고 계세요. 이건 지켜드릴 것이지, 고칠 것이 아닙니다. `;
-  if (wish && wish !== "특별히 없어요") p7 += `"${esc(wish)}"${josa(wish, '이라', '라')}고 하신 그 바람, 퍼슨이 기억하겠습니다. `;
+  if (wish && !/특별히 없어요|건너뛰/.test(wish)) p7 += `"${esc(wish)}"${josa(wish, '이라', '라')}고 하신 그 바람, 퍼슨이 기억하겠습니다. `;
   p7 += `오늘 이렇게 긴 이야기를 들려주셔서 고맙습니다. 여기까지 오시느라 참 고생 많으셨어요. 그리고 정말 잘해오셨습니다.<br>이제부터는 혼자가 아닙니다. 퍼슨이 끝까지 함께 가겠습니다.`;
   out.push(p7);
 
   return out;
 }
 
-function renderRadarCard(domains) {
-  let html = `<div class="res-card"><div class="viz-title">영역별 균형 살펴보기</div>`;
-  const cx = 130, cy = 130, R = 80;
-  const n = domains.length;
-  const angles = domains.map((_, i) => -Math.PI/2 + (2*Math.PI * i / n));
-  
-  let grid = '';
-  for (let lv = 1; lv <= 4; lv++) {
-    const lr = R * lv / 4;
-    const pts = angles.map(a => `${cx + lr*Math.cos(a)},${cy + lr*Math.sin(a)}`).join(' ');
-    grid += `<polygon class="radar-grid" points="${pts}"/>`;
-  }
-  angles.forEach(a => {
-    grid += `<line class="radar-axis" x1="${cx}" y1="${cy}" x2="${cx + R*Math.cos(a)}" y2="${cy + R*Math.sin(a)}"/>`;
-  });
-  
-  const dataPts = angles.map((a, i) => {
-    const dr = R * domains[i].score / 100;
-    return [cx + dr*Math.cos(a), cy + dr*Math.sin(a)];
-  });
-  const dataPath = dataPts.map(p => p.join(',')).join(' ');
-  
-  let dots = dataPts.map((p, i) => {
-    return `<circle class="radar-pt" cx="${p[0]}" cy="${p[1]}" r="4"/>`;
-  }).join('');
-  
-  let lbls = '';
-  angles.forEach((a, i) => {
-    const lx = cx + (R + 25) * Math.cos(a);
-    const ly = cy + (R + 20) * Math.sin(a);
-    lbls += `<text class="radar-lbl" x="${lx}" y="${ly}">${domains[i].name}</text>`;
-    lbls += `<text class="radar-score-lbl" x="${lx}" y="${ly+14}">${domains[i].score}점</text>`;
-  });
-  
-  html += `<svg class="radar-svg" viewBox="0 0 260 260">${grid}<polygon class="radar-data" points="${dataPath}"/>${dots}${lbls}</svg>`;
-  html += `<div class="viz-legend">
-    <div class="viz-legend-item"><span class="viz-legend-dot" style="background:var(--sage)"></span>정상(70+)</div>
-    <div class="viz-legend-item"><span class="viz-legend-dot" style="background:var(--amber)"></span>주의(40-69)</div>
-    <div class="viz-legend-item"><span class="viz-legend-dot" style="background:var(--rose)"></span>집중 관리(~39)</div>
-  </div></div>`;
-  return html;
-}
 
-function renderBarChartCard(domains) {
-  let html = `<div class="res-card"><div class="viz-title">영역별로 자세히 보기</div><div class="bar-list">`;
-  domains.forEach(d => {
-    const color = d.status === 'good' ? 'var(--sage)' : d.status === 'manage' ? 'var(--amber)' : 'var(--rose)';
-    html += `
-      <div class="bar-row">
-        <div class="bar-name">${d.name}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(5, d.score)}%; background:${color};"></div></div>
-        <div class="bar-score">${d.score}</div>
-      </div>
-    `;
-  });
-  html += `</div></div>`;
-  return html;
-}
 
-function renderGaugeCard(score) {
-  const r = 65; const cx = 80, cy = 80; const circ = 2 * Math.PI * r;
-  const fillLen = circ * (score / 100);
-  const color = score >= 70 ? 'var(--sage)' : score >= 40 ? 'var(--amber)' : 'var(--rose)';
-  
-  return `
-    <div class="res-card" style="text-align:center;">
-      <h4 style="border:none; justify-content:center;">📊 생활 균형 점수</h4>
-      <div class="gauge-wrap">
-        <svg class="gauge-svg" viewBox="0 0 160 160">
-          <circle class="gauge-bg" cx="${cx}" cy="${cy}" r="${r}"/>
-          <circle class="gauge-fg" cx="${cx}" cy="${cy}" r="${r}" stroke-dasharray="${fillLen} ${circ}" style="stroke:${color};"/>
-          <text class="gauge-text" x="${cx}" y="${cy+10}" fill="${color}">${score}</text>
-          <text class="gauge-sub" x="${cx}" y="${cy+30}">/ 100점</text>
-        </svg>
-      </div>
-      <p style="font-size:14px; color:var(--text-sub);">현재 어르신의 전반적인 삶의 균형을 나타내는 종합 점수입니다.</p>
-    </div>
-  `;
-}
 
 function disclaimerBlock() {
   return `
     <div class="disclaimer-fixed">
       <p><b>본 서비스는 의료기기가 아니므로 질병 유무를 판단할 수 없으며, 질병 유무 판단을 위해서는 의사의 검진이 필요합니다.</b></p>
-      <p>이 결과는 의료적 진단이 아니며, 전문 의료인의 진료를 대체하지 않습니다. 어르신의 답변을 바탕으로 도움이 될 만한 생활·돌봄 서비스를 안내해 드리는 참고 자료입니다.</p>
+      <p>이 결과는 의료적 진단이 아니며, 전문 의료인의 진료를 대체하지 않습니다. 답변을 바탕으로 도움이 될 만한 생활·돌봄 서비스를 안내해 드리는 참고 자료입니다.</p>
     </div>
   `;
 }
 
-function crisisBlock() {
-  const a = STATE.answers;
-  const g = (id) => (a[id] && a[id].ans) || "";
-  if (g(17).includes("자주 그래요") || g(16).includes("자주 그래요")) {
-    return `
-      <div class="crisis-card">
-        <div class="crisis-title">🕯️ 마음이 많이 무거우셨겠어요</div>
-        <div class="crisis-body">혼자 견디지 않으셔도 돼요. 언제든 편하게 이야기 나누실 수 있는 곳이 있어요.</div>
-        <div class="crisis-line">☎️ 자살예방상담전화 <b>109</b> (24시간)</div>
-        <div class="crisis-line">☎️ 정신건강상담전화 <b>1577-0199</b></div>
-      </div>`;
-  }
-  return '';
+
+// 마음이 자주 가라앉는다고 하신 분께 상담 전화를 안내한다 (판정 없이 번호만)
+function entryMindCard() {
+  const g = (id) => (STATE.answers[id] && STATE.answers[id].ans) || '';
+  if (!g(16).includes('자주 그래요') && !g(17).includes('자주 그래요')) return '';
+  return `<div class="crisis-card"><div class="crisis-title">마음이 많이 무거우셨겠어요</div><div class="crisis-body">혼자 견디지 않으셔도 돼요. 언제든 편하게 이야기 나누실 수 있는 곳이 있어요.</div>
+    <div class="crisis-line">☎️ 자살예방상담전화 <b>109</b> (24시간)</div><div class="crisis-line">☎️ 정신건강상담전화 <b>1577-0199</b></div></div>`;
 }
 
 function renderResult() {
+  if (!isOld()) return renderLifeResult();
+  lifeSync();
   const div = document.createElement('div');
   div.className = 'screen-full';
   
   const domains = calcDomainScores();
-  const lifeScore = calculateLifeScore();
-  const narrative = generateNarrative(domains, lifeScore);
+  const narrative = generateNarrative(domains);
 
   div.innerHTML = `
     <h3 style="font-size:22px; font-weight:800; margin-bottom:16px; color:var(--text-main);">📋 퍼슨 생활 점검 리포트</h3>
     
     <div class="result-tabs">
-      <div class="tab-btn ${STATE.resultTab==='domains'?'active':''}" onclick="STATE.resultTab='domains'; render();">영역별 상태</div>
-      <div class="tab-btn ${STATE.resultTab==='score'?'active':''}" onclick="STATE.resultTab='score'; render();">점수 요약</div>
-      <div class="tab-btn ${STATE.resultTab==='diagnosis'?'active':''}" onclick="STATE.resultTab='diagnosis'; render();">요약 진단</div>
+      <div class="tab-btn ${STATE.resultTab==='domains'?'active':''}" onclick="STATE.resultTab='domains'; render();">먼저 볼 순서</div>
+      <div class="tab-btn ${STATE.resultTab==='score'?'active':''}" onclick="STATE.resultTab='score'; render();">맞춤 서비스</div>
+      <div class="tab-btn ${STATE.resultTab==='diagnosis'?'active':''}" onclick="STATE.resultTab='diagnosis'; render();">자세히 보기</div>
     </div>
 
     <div style="flex:1; overflow-y:auto; padding-bottom:20px;">
       ${STATE.resultTab === 'domains' ? `
-        ${crisisBlock()}
-        ${renderRadarCard(domains)}
-        ${renderBarChartCard(domains)}
+        ${entryMindCard()}
+        ${lifeOrderCard()}
         ${disclaimerBlock()}
       ` : ''}
 
       ${STATE.resultTab === 'score' ? `
-        ${renderGaugeCard(lifeScore)}
         <div class="res-card" style="text-align:center;">
           <h4 style="border:none; justify-content:center;">📝 이번 점검 요약</h4>
           <p style="font-size:15.5px; color:var(--text-main); line-height:1.75; margin-top:6px;">
-            어르신께서 <b style="color:var(--primary-dark);">29가지</b> 이야기를 나눠주셨어요.<br>
-            <b style="color:var(--primary-dark);">${domains.filter(d=>d.status!=='good').length}개 영역</b>에서 도움이 될 만한 부분을 찾았고,<br>
-            <b style="color:#4E7A58;">${domains.filter(d=>d.status==='good').length}개 영역</b>은 이미 아주 잘 지키고 계세요.
+            어르신께서 <b style="color:var(--primary-dark);">${lifeCount()}가지</b> 이야기를 나눠주셨어요.<br>
+            <b style="color:var(--primary-dark);">${domains.filter(d=>d.lv).length}개 영역</b>에서 도움이 될 만한 부분을 찾았고,<br>
+            <b style="color:#4E7A58;">${domains.filter(d=>!d.lv).length}개 영역</b>은 어려움이 없다고 하셨어요.
           </p>
         </div>
-        ${disclaimerBlock()}
-      ` : ''}
-
-      ${STATE.resultTab === 'diagnosis' ? `
-        <div class="res-card">
-          <h4>💡 어르신의 하루, 자세히 살펴보기</h4>
-          ${narrative.map(p => `<div class="diag-p">${emph(p)}</div>`).join('')}
-        </div>
+        ${lifeServices()}
         <div class="res-card" style="border:1.5px solid var(--primary); background:var(--primary-light);">
           <h4 style="color:var(--primary-dark); border-bottom-color:var(--primary);">📦 퍼슨 추천 맞춤 서비스</h4>
           <p style="font-size:16px; font-weight:700; color:var(--primary-dark); margin-bottom:6px;">[주 1회] 정서 동행 & 주치의 건강 자문</p>
@@ -1008,14 +865,20 @@ function renderResult() {
         ${disclaimerBlock()}
       ` : ''}
 
-      <div style="margin-top:24px;">
-        <div class="res-card" style="border:1.5px solid var(--primary); background:var(--primary-light); margin-bottom:12px;">
-          <h4 style="color:var(--primary-dark); border-bottom-color:var(--primary);">🔮 더 자세히 살펴보고 싶으시다면</h4>
-          <p style="font-size:15px; color:#435847; line-height:1.7; margin-bottom:12px;">몸·마음·살림·집까지 66가지를 더 여쭤보는 <b>심화 점검</b>이 있어요. 더 촘촘하게 살펴보고, 어르신께 꼭 맞는 서비스까지 찾아드립니다. 약 18~22분이면 충분해요.</p>
-          <button class="btn-primary" style="margin-top:0;" onclick="goPro()">심화 점검 받아보기 →</button>
+      ${STATE.resultTab === 'diagnosis' ? `
+        <div class="res-card">
+          <h4>💡 어르신의 하루, 자세히 살펴보기</h4>
+          ${narrative.map(p => `<div class="diag-p">${emph(p)}</div>`).join('')}
         </div>
-        <button class="btn-primary" onclick="alert('퍼슨 전문 코디네이터 상담 예약 화면으로 이동합니다.');">전문 상담 예약하기</button>
-        <button class="btn-secondary" onclick="STATE.screen='admin'; render();">⚙️ 관리자 워크시트 조회</button>
+        ${disclaimerBlock()}
+      ` : ''}
+
+      <div style="margin-top:24px;">
+        ${lifeProCta()}
+        <button class="btn-primary" onclick="lifeToast('상담 예약 화면은 준비하고 있어요.');">전문 상담 예약하기</button>
+        <button class="btn-secondary" onclick="STATE.screen='admin'; render();">⚙️ 관리자 모드</button>
+        ${lifeTail()}
+        <button class="back-btn" onclick="resetToSelect()">처음부터 다시 하기</button>
         <button class="back-btn" onclick="goHome()">🌿 퍼슨 시작 화면으로</button>
       </div>
     </div>
@@ -1041,7 +904,7 @@ const PERSONAS = {
       10:'하고 싶은 일을 못 할 만큼 힘들어요', 11:'두 번 이상 있어요',
       14:'별로 없어요', 16:'아니요, 여전히 즐거워요', 17:'아니요, 괜찮아요',
       18:'대체로 그런 편이에요', 20:'거의 없어요',
-      23:'조금 불편한 곳이 있어요',
+      24:'문턱/욕실 등 약간 불편함',
       29:'무릎이 아파서 계단 오르내리기가 힘들고, 욕실에서 미끄러질까 겁이 나요' }
   },
   p2: {
@@ -1055,7 +918,7 @@ const PERSONAS = {
       10:'거의 없어요', 11:'없어요',
       14:'별로 없어요', 16:'자주 그래요', 17:'자주 그래요',
       18:'별로 그렇지 않아요', 20:'자주 그래요',
-      23:'대체로 안전하고 편리해요',
+      24:'불편함 없음 (안전함)', 28:'정서/말벗 상담',
       29:'남편 보내고 나서 하루 종일 말할 사람이 없어요' }
   },
   p3: {
@@ -1069,7 +932,7 @@ const PERSONAS = {
       10:'가끔 불편해요', 11:'없어요',
       14:'자주 불편해요', 16:'가끔 그래요', 17:'아니요, 괜찮아요',
       18:'대체로 그런 편이에요', 20:'가끔 그래요',
-      23:'개보수가 꼭 필요해요',
+      24:'개보수가 꼭 필요함',
       29:'집안일이 버겁고, 약이 많아서 자꾸 헷갈려요. 관공서 일도 혼자 하기 어려워요' }
   }
 };
@@ -1077,7 +940,6 @@ const PERSONAS = {
 function buildPersonaAnswers(p) {
   const out = {
     'intro': { domain:'소개', ans:'네, 시작할게요!' },
-    'consent': { domain:'사전 동의', ans:'네, 모두 동의합니다' }
   };
   QUESTIONS.filter(q => typeof q.id === 'number').forEach(q => {
     let v = p.ans[q.id];
@@ -1097,40 +959,16 @@ function buildPersonaAnswers(p) {
 function loadPersona(key) {
   const p = PERSONAS[key];
   if (!p) return;
+  lifeOldCase(p);
   STATE.answers = buildPersonaAnswers(p);
+  STATE.answers[2].ans = String(STATE.prof.age);
   saveCaseToStorage();
   STATE.screen = 'result';
   STATE.resultTab = 'domains';
   render();
 }
 
-function downloadExcel() {
-  const cases = getCases();
-  if (cases.length === 0) { alert("저장된 데이터가 없습니다."); return; }
-  
-  let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
-  const actualQuestions = QUESTIONS.filter(q => typeof q.id === 'number');
-  const headers = ["ID", "진단일시", "총점", ...actualQuestions.map(q => `Q${q.id}.${q.domain}`)];
-  csvContent += headers.map(h => `"${h}"`).join(",") + "\n";
-  
-  cases.forEach(c => {
-    let row = `"${c.caseId}","${new Date(c.createdAt).toLocaleString('ko-KR')}","${c.score}"`;
-    actualQuestions.forEach(q => {
-      const ansObj = c.answers[q.id];
-      const ansVal = ansObj ? ansObj.ans.replace(/"/g, '""') : ''; 
-      row += `,"${ansVal}"`;
-    });
-    csvContent += row + "\n";
-  });
-  
-  const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", "퍼슨_진단응답_데이터.csv");
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
+function downloadExcel() { lifeCsv(getCases(), '퍼슨_간편점검_응답데이터.csv'); }
 
 // 시작 페이지(index.html)로 이동 — 단독 실행 시에는 앱을 새로 시작
 // 심화 점검(index_pro.html)으로 이동
@@ -1154,13 +992,14 @@ function renderAdmin() {
   div.className = 'screen-full';
   
   div.innerHTML = `
-    <h3 style="font-size:22px; font-weight:800; margin-bottom:8px; color:var(--text-main);">⚙️ 관리자 워크시트</h3>
-    <p style="font-size:14px; color:var(--text-sub); margin-bottom:20px;">총 ${cases.length}건의 자가 진단이 누적되었습니다.</p>
+    <h3 style="font-size:22px; font-weight:800; margin-bottom:8px; color:var(--text-main);">⚙️ 관리자 모드</h3>
+    <p style="font-size:14px; color:var(--text-sub); margin-bottom:20px;">총 ${cases.length}건의 점검이 누적되었습니다.</p>
     
     <div class="res-card" style="margin-bottom:14px;">
       <h4>🎭 사례로 결과 바로 보기</h4>
-      <p style="font-size:14px; color:var(--text-sub); line-height:1.6; margin-bottom:13px;">문항에 직접 답하지 않아도, 아래 사례를 누르면 그 어르신의 점검 리포트가 바로 열려요.</p>
+      <p style="font-size:14px; color:var(--text-sub); line-height:1.6; margin-bottom:13px;">문항에 직접 답하지 않아도, 아래 사례를 누르면 점검 리포트가 바로 열려요.</p>
       <div class="persona-list">
+          ${lifeCaseCards()}
         ${Object.keys(PERSONAS).map(k => { const p = PERSONAS[k]; return `
           <div class="persona-card" onclick="loadPersona('${k}')">
             <div class="persona-emoji">${p.emoji}</div>
@@ -1181,10 +1020,10 @@ function renderAdmin() {
         <thead>
           <tr>
             <th>ID / 생성일</th>
-            <th>점수</th>
-            <th>Q1. 성별</th>
-            <th>Q2. 연령</th>
-            <th>Q7. 건강상태</th>
+            <th>연령대</th>
+            <th>나이</th>
+            <th>지역</th>
+            <th>먼저 볼 곳</th>
           </tr>
         </thead>
         <tbody>
@@ -1194,10 +1033,10 @@ function renderAdmin() {
                 <div style="font-weight:700;">${c.caseId}</div>
                 <div style="font-size:11px; color:var(--text-sub); margin-top:4px;">${new Date(c.createdAt).toLocaleDateString('ko-KR')}</div>
               </td>
-              <td style="color:var(--primary-dark); font-weight:800; font-size:15px;">${c.score}</td>
-              <td>${(c.answers[1] && c.answers[1].ans) || '-'}</td>
-              <td>${(c.answers[2] && c.answers[2].ans) || '-'}</td>
-              <td>${(c.answers[7] && c.answers[7].ans) || '-'}</td>
+              <td>${LR.G[c.stage || 'o']}</td>
+              <td>${(c.prof && c.prof.age) || '-'}</td>
+              <td>${(c.prof && (c.prof.gu || c.prof.sido)) || '-'}</td>
+              <td style="color:var(--primary-dark); font-weight:700;">${c.first || '-'}</td>
             </tr>
           `).join('')}
           ${cases.length === 0 ? `<tr><td colspan="5" style="text-align:center; padding:30px; color:var(--text-sub);">아직 저장된 응답이 없습니다.</td></tr>` : ''}
@@ -1205,7 +1044,7 @@ function renderAdmin() {
       </table>
     </div>
 
-    <button class="btn-secondary" onclick="STATE.screen='result'; render();">← 결과 화면으로 이동</button>
+    ${STATE.stage ? `<button class="btn-secondary" onclick="STATE.screen='result'; render();">← 결과 화면으로 이동</button>` : ''}
     <button class="back-btn" onclick="goHome()">🌿 퍼슨 시작 화면으로</button>
   `;
   return div;
@@ -1214,7 +1053,7 @@ function renderAdmin() {
 // 초기 렌더링 실행
 // 주소 끝에 #admin 을 붙이면 관리자 모드로 바로 진입
 if (typeof location !== 'undefined' && location.hash === '#admin') STATE.screen = 'admin';
-render();
-</script>",
+if (!lifeBoot()) render();
+</script>
 </body>
 </html>

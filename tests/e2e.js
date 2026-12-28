@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   const shot = async (n) => { await pg.waitForTimeout(250); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
   const U = 'http://127.0.0.1:8765/';
   await pg.goto(U + 'index_pro.html#admin');
-  await pg.click('.persona-card >> nth=2');   // 오영자 (수급·등급 외)
+  await pg.click('.persona-card >> nth=4');   // 앞의 두 장은 청년·중장년 사례. 오영자 (수급·등급 외)
   await pg.click('.tab-btn:has-text("맞춤 서비스")');
   await shot('01_services_tab');
   const goBtns = await pg.locator('.svc-go').count();
@@ -30,6 +30,7 @@ const { chromium } = require('playwright');
   await shot('04_S03_private');
   await pg.click('[data-act="tab"][data-tab="public"]');
   // 공공 카드 → S10
+  if (await pg.locator('[data-act="more"]').count()) await pg.click('[data-act="more"]');
   await pg.click('.pf-card [data-act="open"][data-svc="life_companion"]');
   await shot('05_S10_detail');
   await pg.click('.pf-sticky [data-act="go"][data-s="S12c"]');
@@ -72,11 +73,18 @@ const { chromium } = require('playwright');
   await shot('14_S21_detail');
   await pg.click('.pf-sticky [data-act="cart"]');
   await pg.click('#pf-back'); await pg.click('#pf-back');
-  await pg.click('.pf-card [data-act="open"][data-svc="fraud_prevent"]');
+  // 동네 강좌는 강좌가 추천되는 다른 사례(한금자)로 확인
+  await pg.goto(U + 'index_pro.html#admin'); await pg.reload();
+  await pg.click('.persona-card >> nth=3');
+  await pg.click('.tab-btn:has-text("맞춤 서비스")');
+  await pg.click('.pf-entry .btn-primary');
+  if (await pg.locator('[data-act="saveRegion"]').count()) await pg.click('[data-act="saveRegion"]');
+  await pg.click('[data-act="tab"][data-tab="private"]');
+  await pg.click('.pf-card [data-act="open"][data-svc="hobby_program"]');
   await shot('15_S25_life');
-  await pg.click('.pf-card .pf-card-title.sm >> nth=0');
-  await shot('16_S26_course');
-  await pg.click('.pf-sticky [data-act="cart"]');
+  // 예시 강좌는 날짜가 지나면 목록에서 빠진다. 그때는 장소를 담는다
+  if (await pg.locator('.pf-card:has-text("등록된 강좌가 없어요")').count() || await pg.locator('text=프로그램 0').count()) await pg.click('.pf-card button:has-text("담기") >> nth=0');
+  else { await pg.click('.pf-card .pf-card-title.sm >> nth=0'); await shot('16_S26_course'); await pg.click('.pf-sticky [data-act="cart"]'); }
   await pg.click('#pf-tab-plan');
   await shot('17_S30_plan');
   await pg.locator('#pf-body').evaluate(e => e.scrollTop = 9999);

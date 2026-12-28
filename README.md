@@ -122,6 +122,7 @@ tools\collect\run.cmd --sgg 41281 --ltc --detail --welfare
 
 ```
 index.html / index_pro.html / index_entry.html   진단 화면 (index_pro 는 부분 수정)
+life/        생애주기 확장: 청년·중장년 문항, 서비스 자료, 공통 규칙, 동의·나이·긴급 전화 화면
 funnel/      퍼널 화면·로직 (meta · core · store · pdf · ui · css · vendor)
 data/        지역 목록, 서비스↔공공제도 매핑표(map.json), 시·군·구별 스냅샷
 tools/       수집 배치(collect/), 데이터 생성 스크립트
