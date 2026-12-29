@@ -300,10 +300,10 @@ function lifeNarrative() {
 }
 // ===== 청년 · 중장년 결과 =====
 function lifeTabs() {
-  lifeSync(); const o = LR.order(), hot = o.filter(x => x.lv === 2);
+  lifeSync(); const o = LR.order(), hot = o.filter(x => x.lv === 2), NN = lifeNeeds();
   return {
     summary: `${lifeSosCard()}${lifeOrderCard()}${LIGHT_MODE ? '' : lifeNeedMap()}
-      <div class="res-card"><h4>이번 점검 요약</h4><p style="font-size:16px;line-height:1.75">질문 <b class="hl-num">${lifeCount()}개</b>에 답해 주셨고, <b class="hl-num">${o.filter(x => x.lv).length}개 영역</b>에서 도움이 될 만한 것을 찾았어요.</p></div>
+      <div class="res-card"><h4>이번 점검 요약</h4><p style="font-size:16px;line-height:1.75">질문 <b class="hl-num">${lifeCount()}개</b>에 답해 주셨고, ${LIGHT_MODE ? `<b class="hl-num">${o.filter(x => x.lv).length}개 영역</b>에서 도움이 될 만한 것을 찾았어요.` : `<b class="hl-num">필요한 도움 ${NN.needs.length}가지</b>와 <b class="hl-num">바라는 것 ${NN.wishes.length}가지</b>에 맞춰 <b class="hl-num">서비스 ${[...NN.needs, ...NN.wishes].flatMap(n => n.own).length}개</b>를 찾았어요.`}</p></div>
       ${hot.length > 1 ? '<div class="res-card" style="background:var(--primary-light);border-color:var(--primary)"><h4>한 번에 상담받아도 좋아요</h4><p style="font-size:16px;line-height:1.7">여러 어려움이 함께 있을 때는 사는 곳 행정복지센터에서 “여러 가지가 한꺼번에 어려워 상담받고 싶다”고 말해 보세요. 전화는 <a class="tel" href="tel:129">129</a>예요.</p></div>' : ''}${disclaimerBlock()}`,
     domains: `${lifeNeedDetail() || '<div class="res-card">지금은 어려움도 바라는 것도 없다고 답해 주셨어요.</div>'}${disclaimerBlock()}`,
     diagnosis: `<div class="res-card"><h4>들려주신 이야기, 자세히 살펴보기</h4>${lifeNarrative().map(p => `<div class="diag-p">${emph(p)}</div>`).join('')}</div>${disclaimerBlock()}`,
