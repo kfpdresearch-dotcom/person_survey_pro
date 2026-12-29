@@ -193,7 +193,8 @@ const lifeBtn = (t, js) => `<button class="lk" onclick="${js}">${t}</button>`;
 // 어려움(needs)과 바라는 것(wishes)에 서비스를 나눠 담는다. 여러 욕구에 걸친 서비스는 가장 관계 깊은 곳에 한 번만 자세히 보인다
 function lifeNeeds() {
   lifeSync(); const kids = id => LR.qs().filter(q => q.id === id || q.id.startsWith(id + '-')).map(q => ({ id: q.id, q: q.t, a: LR.ansText(q) })).filter(x => x.a);
-  const needs = LR.order().flatMap(x => lifeTrig(x.code).sort((a, b) => (LR.qScore(b) || 0) - (LR.qScore(a) || 0)).map(q => ({ id: q.id, ar: x, own: [], also: [], said: kids(q.id), info: (STATE.stage === 'm' && NEED_INFO['m' + q.id]) || NEED_INFO[q.id] })));
+  const hot = id => LR.recs().some(o => o.by[id] && o.by[id].w >= 5); // 기한이 급한 일
+  const needs = LR.order().flatMap(x => lifeTrig(x.code).sort((a, b) => hot(b.id) - hot(a.id) || (LR.qScore(b) || 0) - (LR.qScore(a) || 0)).map(q => ({ id: q.id, ar: x, own: [], also: [], said: kids(q.id), info: (STATE.stage === 'm' && NEED_INFO['m' + q.id]) || NEED_INFO[q.id] })));
   const wishes = LR.qs().filter(q => q.k === 'w' && LR.trig(q)).map(q => ({ id: q.id, wish: true, own: [], also: [], said: kids(q.id), info: { name: WISH_INFO[q.id][0], goal: WISH_INFO[q.id][1] } }));
   const all = [...needs, ...wishes], recs = LR.recs();
   recs.filter(o => o.lv !== 'no').forEach(o => {
