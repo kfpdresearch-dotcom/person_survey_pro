@@ -171,11 +171,14 @@ function lifeSvcCard(o, first) {
 const lifeLocCard = l => `<div class="svc-card"><div class="svc-head"><span class="svc-domain-chip" style="margin:0">${lifeEsc(l.cat)}</span><span class="el">${l.s} ${l.gu ? l.gu.join('·') : '전체'}${l.cl ? ', 접수 마감' : ''}</span></div><div class="svc-title">${lifeEsc(l.n)}</div><details><summary>내용과 신청 방법</summary><dl><dt>어떤 도움을 받나요</dt><dd>${lifeEsc(l.h)}</dd><dt>누가 받을 수 있나요</dt><dd>${lifeEsc(l.w)}</dd><dt>신청·문의</dt><dd>${lifeEsc(l.how)}. ${LR.linkTel(l.c)}</dd>${l.old ? '<dt>확인해 주세요</dt><dd>행정구역이 바뀌기 전에 등록된 정보예요. 지금도 받을 수 있는지 물어보세요.</dd>' : ''}<dt>자세히</dt><dd><a href="${lifeEsc(l.u)}" target="_blank" rel="noopener">복지로에서 보기</a></dd></dl></details></div>`;
 const more = (n, t, html) => n > 0 ? `<details class="more"><summary>${t} ${n}개 더 보기</summary>${html}</details>` : '';
 function lifeServices() {
+  if (!isOld() && !LIGHT_MODE) return lifeNeedServices();
   lifeSync(); const r = LR.recs(), yes = r.filter(o => o.lv !== 'no'), h = yes.filter(o => o.kind === 'h'), w = yes.filter(o => o.kind === 'w'), no = r.filter(o => o.lv === 'no'), loc = LR.locMatch(), gu = STATE.prof.gu;
   if (LIGHT_MODE) {
-    const top = [...h.filter(o => o.w > .5).slice(0, 2), ...w].slice(0, 3); h.forEach(o => { if (top.length < 3 && !top.includes(o)) top.push(o); });
+    const pick = () => { const N = lifeNeeds(), a = N.needs.filter(n => n.own.length), w = N.wishes.filter(n => n.own.length); // 욕구마다 하나씩
+      const l = [...a.slice(0, w.length ? 2 : 3), ...w.slice(0, 1)].map(n => n.own[0]); [...a.flatMap(n => n.own), ...w.flatMap(n => n.own)].forEach(o => { if (l.length < 3 && !l.includes(o)) l.push(o); }); return l; };
+    const top = !isOld() ? pick() : [...h.filter(o => o.w > .5).slice(0, 2), ...w].slice(0, 3); if (isOld()) h.forEach(o => { if (top.length < 3 && !top.includes(o)) top.push(o); });
     const rest = yes.length - top.length;
-    return `<div class="svc-tier-label">먼저 알아볼 서비스</div>${top.map((o, i) => lifeSvcCard(o, !i)).join('') || '<div class="res-card">지금 답변으로는 급히 안내할 서비스가 없어요.</div>'}
+    return `<div class="svc-tier-label">먼저 알아볼 서비스</div>${top.map((o, i) => isOld() ? lifeSvcCard(o, !i) : lifeInfoCard(o, { id: Object.keys(o.by)[0] }, !i)).join('') || '<div class="res-card">지금 답변으로는 급히 안내할 서비스가 없어요.</div>'}
       ${rest + loc.length > 0 ? `<p class="ord-note" style="margin-bottom:14px">심화 점검에서는 ${[rest > 0 ? `다른 서비스 ${rest}개` : '', loc.length ? `${lifeEsc(gu)} 지원 ${loc.length}개` : ''].filter(Boolean).join('와 ')}, 신청 가능성까지 볼 수 있어요.</p>` : ''}<p class="ord-note" style="margin-bottom:14px">${LR.SRC}</p>`;
   }
   const grp = (t, l) => l.length ? `<div class="svc-tier-label">${t}</div>${l.slice(0, 4).map((o, i) => lifeSvcCard(o, !i)).join('')}${more(l.length - 4, '서비스', l.slice(4).map(o => lifeSvcCard(o)).join(''))}` : '';
@@ -184,6 +187,70 @@ function lifeServices() {
     + (loc.length ? `<div class="svc-tier-label">${lifeEsc(gu)}에서 알아볼 지원</div>${loc.slice(0, 4).map(lifeLocCard).join('')}${more(loc.length - 4, '동네 지원', loc.slice(4).map(lifeLocCard).join(''))}` : LR.REG[STATE.prof.sido] ? '' : '<p class="ord-note" style="margin-bottom:12px">동네 지원은 지금 서울·인천·경기만 안내해요.</p>')
     + more(no.length, '답변으로는 조건이 다른 서비스', no.map(o => lifeSvcCard(o)).join(''))
     + `<p class="ord-note" style="margin-bottom:14px">신청 가능성만 알려 드려요. ${LR.SRC} 서비스 정보는 ${LR.CHECKED}에 확인했어요.</p>`;
+}
+// ===== 청년 · 중장년: 욕구 → 서비스 =====
+const lifeBtn = (t, js) => `<button class="lk" onclick="${js}">${t}</button>`;
+// 어려움(needs)과 바라는 것(wishes)에 서비스를 나눠 담는다. 여러 욕구에 걸친 서비스는 가장 관계 깊은 곳에 한 번만 자세히 보인다
+function lifeNeeds() {
+  lifeSync(); const kids = id => LR.qs().filter(q => q.id === id || q.id.startsWith(id + '-')).map(q => ({ id: q.id, q: q.t, a: LR.ansText(q) })).filter(x => x.a);
+  const needs = LR.order().flatMap(x => lifeTrig(x.code).sort((a, b) => (LR.qScore(b) || 0) - (LR.qScore(a) || 0)).map(q => ({ id: q.id, ar: x, own: [], also: [], said: kids(q.id), info: (STATE.stage === 'm' && NEED_INFO['m' + q.id]) || NEED_INFO[q.id] })));
+  const wishes = LR.qs().filter(q => q.k === 'w' && LR.trig(q)).map(q => ({ id: q.id, wish: true, own: [], also: [], said: kids(q.id), info: { name: WISH_INFO[q.id][0], goal: WISH_INFO[q.id][1] } }));
+  const all = [...needs, ...wishes], recs = LR.recs();
+  recs.filter(o => o.lv !== 'no').forEach(o => {
+    const at = all.filter(n => o.by[n.id]).sort((a, b) => !!a.wish - !!b.wish || o.by[b.id].w - o.by[a.id].w);
+    at.forEach((n, i) => (i ? n.also : n.own).push(o));
+  });
+  needs.forEach((n, i) => n.no = i + 1);
+  return { needs, wishes, no: recs.filter(o => o.lv === 'no') };
+}
+const li = l => `<ul>${l.map(t => `<li>${LR.linkTel(t)}</li>`).join('')}</ul>`;
+function lifeInfoCard(o, n, first) {
+  const s = o.s, v = SVC_INFO[o.k]; if (!v) return lifeSvcCard(o, first);
+  const tel = LR.phones(s.c)[0], cl = LR.CLOSED[o.k], u = LR.URLS[o.k] || s.u, by = Object.entries(o.by).sort((a, b) => (b[0] === n.id) - (a[0] === n.id)), nm = id => (NEED_INFO[id] ? LR.TOPIC[id] : (WISH_INFO[id] || [''])[0]);
+  const why = by.map(([id, b]) => `<span class="wn">${lifeEsc(nm(id))}</span>${lifeEsc(fixWhy(b.why))}`).join('<br>');
+  const row = (t, d) => d ? `<div><dt>${t}</dt><dd>${d}</dd></div>` : '';
+  return `<div class="svc-card info ${first ? 'tier1' : ''}" id="svc-${o.k}"><div class="svc-head"><span class="svc-domain-chip" style="margin:0">${first ? '먼저 알아볼 것' : lifeEsc(s.cat)}</span>${cl ? '<span class="el no">접수 마감</span>' : LIGHT_MODE ? '' : `<span class="el ${o.lv}">${LR.ELN[o.lv]}</span>`}</div>
+    <div class="svc-title">${lifeEsc(s.n)}</div><div class="svc-desc">${lifeEsc(s.h)}</div>
+    <div class="svc-reason"><div class="rh">왜 권하나요</div>${why}${LIGHT_MODE ? '' : `<br>${lifeEsc(cl || o.no)}.`}</div>
+    <div class="ih">이런 도움을 받아요</div>${li(LIGHT_MODE ? v.get.slice(0, 1) : v.get)}
+    <dl class="facts">${row('내는 돈', v.pay && lifeEsc(v.pay))}${row('신청·문의', LR.linkTel(s.c))}${LIGHT_MODE ? '' : row('지금 상태', lifeEsc(s.st || '문의처에서 확인'))}</dl>
+    ${LIGHT_MODE ? '' : `<div class="good"><b>이렇게 달라질 수 있어요</b>${lifeEsc(v.good)}</div>`}
+    <div class="svc-first"><b>첫 걸음</b> ${LR.linkTel(v.first)}</div>
+    ${tel ? `<a class="tel telbtn" href="${LR.telHref(tel)}">☎ ${tel} 전화하기</a>` : ''}
+    ${LIGHT_MODE ? '' : `<details><summary>신청 순서와 준비할 것 보기</summary>
+      <div class="ih">신청 순서</div><ol>${v.how.map(t => `<li>${LR.linkTel(t)}</li>`).join('')}</ol>
+      <dl class="facts">${row('누가 받나요', lifeEsc(s.w))}${row('준비할 것', v.doc && lifeEsc(v.doc))}${row('기간·기한', v.time && lifeEsc(v.time))}</dl>
+      <div class="ih">꼭 확인하세요</div>${li(v.care)}
+      <div class="ih">전화해서 이렇게 물어보세요</div><div class="say">${lifeEsc(LR.script(o.k))}</div>
+      <p class="ord-note">${u ? `<a href="${lifeEsc(u)}" target="_blank" rel="noopener">누리집 열기</a><br>` : ''}${v.src ? `확인한 자료: <a href="${lifeEsc(v.src[1])}" target="_blank" rel="noopener">${lifeEsc(v.src[0])}</a> (${SVC_CHECKED})` : `복지로 등 공개 자료 기준 (${LR.CHECKED})`}. 금액과 조건은 바뀔 수 있어요.</p></details>`}</div>`;
+}
+const lifeSaid = n => n.said.map(x => `<div class="said">${lifeEsc(x.q)}<b>${lifeEsc(x.a)}</b></div>`).join('');
+const lifeAlso = n => n.also.length ? `<p class="also">다른 곳에서 자세히 안내한 서비스도 도움이 돼요: ${n.also.map(o => LIGHT_MODE ? lifeEsc(o.s.n) : lifeBtn(lifeEsc(o.s.n), `lifeGo('svc-${o.k}')`)).join(', ')}</p>` : '';
+function lifeGo(id) { const show = () => { const e = document.getElementById(id); if (!e) return; for (let p = e.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; e.scrollIntoView({ block: 'start' }); }; if (document.getElementById(id)) return show(); STATE.resultMode = 'tabs'; STATE.resultTab = 'services'; render(); setTimeout(show, 0); }
+function lifeNeedServices() {
+  const N = lifeNeeds(), loc = LR.locMatch(), gu = STATE.prof.gu;
+  const block = (n, k) => { const l = n.own; if (!l.length && !n.also.length) return '';
+    return `<section class="need" id="need-${n.id}"><div class="need-h"><span class="ord-n ${n.wish ? 'z' : ''}">${n.wish ? '♥' : n.no}</span><div><b>${lifeEsc(n.info.name)}</b><p>${lifeEsc((n.said.find(x => x.id === n.id + '-가') || n.said[0]).a)}</p></div></div>
+      ${l.slice(0, k).map((o, i) => lifeInfoCard(o, n, !i && !n.wish)).join('')}${more(l.length - k, '이 욕구에 맞는 서비스', l.slice(k).map(o => lifeInfoCard(o, n)).join(''))}${lifeAlso(n)}</section>`; };
+  return `<p class="ord-note" style="margin:0 0 12px">말씀해 주신 욕구마다 맞는 서비스를 묶었어요. 신청 가능성만 알려 드려요. ${LR.SRC}</p>`
+    + (N.needs.length ? `<div class="svc-tier-label">필요한 도움과 서비스</div>${N.needs.map(n => block(n, 3)).join('')}` : '')
+    + (N.wishes.length ? `<div class="svc-tier-label">바라는 것과 서비스</div>${N.wishes.map(n => block(n, 2)).join('')}` : '')
+    + ([...N.needs, ...N.wishes].some(n => n.own.length) ? '' : '<div class="res-card">지금 답변으로는 급히 안내할 서비스가 없어요. 상황이 바뀌면 다시 점검해 보세요.</div>')
+    + (loc.length ? `<div class="svc-tier-label">${lifeEsc(gu)}에서 알아볼 지원</div>${loc.slice(0, 4).map(lifeLocCard).join('')}${more(loc.length - 4, '동네 지원', loc.slice(4).map(lifeLocCard).join(''))}` : LR.REG[STATE.prof.sido] ? '' : '<p class="ord-note" style="margin-bottom:12px">동네 지원은 지금 서울·인천·경기만 안내해요.</p>')
+    + more(N.no.length, '답변으로는 조건이 다른 서비스', N.no.map(o => lifeSvcCard(o)).join(''));
+}
+// 욕구 한눈에 보기: 필요한 도움 → 이어지는 서비스
+function lifeNeedMap() {
+  const N = lifeNeeds(), l = [...N.needs, ...N.wishes]; if (!l.length) return '';
+  const row = n => { const s = [...n.own, ...n.also].slice(0, 3); return `<div class="ord"><span class="ord-n ${n.wish ? 'z' : ''}">${n.wish ? '♥' : n.no}</span><div><b>${lifeEsc(n.info.name)}</b><p>${s.length ? '→ ' + s.map(o => lifeBtn(lifeEsc(o.s.n), `lifeGo('svc-${o.k}')`)).join(', ') : '지금은 안내할 서비스가 없어요.'}</p></div></div>`; };
+  return `<div class="res-card"><h4>욕구와 이어지는 서비스</h4>${l.map(row).join('')}<p class="ord-note">숫자는 필요한 도움, ♥는 바라는 것이에요. 서비스 이름을 누르면 자세한 정보로 가요.</p></div>`;
+}
+function lifeNeedDetail() {
+  const N = lifeNeeds(), calm = LR.order().filter(x => !x.lv);
+  const card = (n, i) => `<div class="domain-detail"><div class="domain-detail-head" onclick="toggleLife('${n.id}')"><div class="dd-name">${lifeEsc(n.info.name)}</div><div style="display:flex;gap:8px;align-items:center;flex-shrink:0"><span class="sig-badge ${n.wish ? '' : n.ar.lv === 2 ? 'urgent' : 'mild'}" ${n.wish ? 'style="background:var(--primary-light);color:var(--primary-dark)"' : ''}>${n.wish ? '바라는 것' : n.ar.name}</span><span class="dd-chev ${i ? '' : 'open'}" id="lc-${n.id}">▼</span></div></div>
+    <div class="domain-detail-body ${i ? '' : 'open'}" id="lb-${n.id}"><div class="dd-section-label">이렇게 답해 주셨어요</div>${lifeSaid(n)}<div class="dd-section-label">${n.wish ? '처음 해 볼 것' : '함께 볼 목표'}</div><div class="dd-solution">${lifeEsc(n.info.goal)}</div>
+      ${n.own.length + n.also.length ? `<div class="dd-section-label">이어지는 서비스</div>${[...n.own, ...n.also].slice(0, 5).map(o => `<div class="mini"><b>${lifeBtn(lifeEsc(o.s.n), `lifeGo('svc-${o.k}')`)}</b>${lifeEsc(o.s.h)}</div>`).join('')}` : ''}</div></div>`;
+  return [...N.needs, ...N.wishes].map(card).join('') + (calm.length ? `<div class="res-card"><h4>어려움이 없다고 답한 영역</h4><p style="font-size:16px;line-height:1.7">${calm.map(x => x.name).join(', ')}</p></div>` : '');
 }
 // ===== 청년 · 중장년 문구 =====
 // [공감 한마디, 자세히 보기 글, 이번 주에 한 가지]
@@ -224,8 +291,9 @@ function lifeNarrative() {
   const hot = o.filter(x => x.lv);
   out.push(`🌿 [지금의 하루] 만 ${STATE.prof.age}세, ${lifeEsc(LR.place())}에서 지내고 계시네요. ${hot.length ? `들려주신 이야기 가운데 먼저 도와드리고 싶은 곳은 '${hot[0].name}'이에요. 한꺼번에 다 하려 하지 말고 하나씩 풀어 가요.` : '지금은 큰 어려움이 없다고 답해 주셨어요. 해 보고 싶은 것부터 편하게 골라 보세요.'}`);
   const IC = { d: '🏠', p: '💚', e: '💼', l: '📄' };
-  o.forEach(x => { const l = lifeTrig(x.code); if (!l.length) return; const m = l.sort((a, b) => (LR.qScore(b) || 0) - (LR.qScore(a) || 0));
-    out.push(`${IC[x.code]} [${x.name}] ${m.map(q => lifeTxt(q.id)[1]).join('<br><br>')}<div class="week-tip">💡 <b>이번 주에 한 가지만</b> — ${lifeTxt(m[0].id)[2]}</div>`); });
+  lifeNeeds().needs.forEach(n => { const t = lifeTxt(n.id), f = n.info, i1 = LR.A(n.id + '-나'), i2 = LR.A(n.id + '-다'), ga = n.said.find(x => x.id === n.id + '-가');
+    const more = [ga && `특히 ‘${lifeEsc(ga.a)}’ 부분을 말해 ${s === 'y' ? '줬어요' : '주셨습니다'}.`, f.나 && f.나[i1], f.다 && f.다[i2]].filter(Boolean).join(' ');
+    out.push(`${IC[n.ar.code]} [${f.name}] ${t[1]}${more ? '<br><br>' + more : ''}<div class="plan"><div><b>이번 주</b>${t[2]}</div><div><b>한 달 안</b>${f.month}</div><div><b>석 달 안</b>${f.later}</div></div>`); });
   const w = LR.qs().filter(q => q.k === 'w' && LR.trig(q)).map(q => LR.ansText(q)).filter(Boolean);
   if (w.length) out.push(`🎨 [해 보고 싶은 것] ${w.map(t => `"${lifeEsc(t)}"`).join(', ')}에 관심이 있다고 답해 주셨어요. 거기에 맞는 서비스도 함께 골라 두었어요.`);
   return out;
@@ -233,19 +301,17 @@ function lifeNarrative() {
 // ===== 청년 · 중장년 결과 =====
 function lifeTabs() {
   lifeSync(); const o = LR.order(), hot = o.filter(x => x.lv === 2);
-  const DIR = { d: '식사, 집안일, 돌봄을 나눌 수 있는 곳부터 이어 드려요.', p: '전화 상담처럼 가볍게 시작할 수 있는 방법부터 안내해요.', e: '받을 수 있는 지원을 먼저 확인하고, 빚은 연체되기 전에 상담하도록 도와요.', l: '기한이 있는 일부터 무료 법률 상담으로 이어 드려요.' };
   return {
-    summary: `${lifeSosCard()}${lifeOrderCard()}
+    summary: `${lifeSosCard()}${lifeOrderCard()}${LIGHT_MODE ? '' : lifeNeedMap()}
       <div class="res-card"><h4>이번 점검 요약</h4><p style="font-size:16px;line-height:1.75">질문 <b class="hl-num">${lifeCount()}개</b>에 답해 주셨고, <b class="hl-num">${o.filter(x => x.lv).length}개 영역</b>에서 도움이 될 만한 것을 찾았어요.</p></div>
       ${hot.length > 1 ? '<div class="res-card" style="background:var(--primary-light);border-color:var(--primary)"><h4>한 번에 상담받아도 좋아요</h4><p style="font-size:16px;line-height:1.7">여러 어려움이 함께 있을 때는 사는 곳 행정복지센터에서 “여러 가지가 한꺼번에 어려워 상담받고 싶다”고 말해 보세요. 전화는 <a class="tel" href="tel:129">129</a>예요.</p></div>' : ''}${disclaimerBlock()}`,
-    domains: `${o.map((x, i) => `<div class="domain-detail"><div class="domain-detail-head" onclick="toggleLife('${x.code}')"><div class="dd-name">${x.name}</div><div style="display:flex;gap:8px;align-items:center"><span class="sig-badge ${x.lv === 2 ? 'urgent' : 'mild'}" ${x.lv ? '' : 'style="background:var(--primary-light);color:var(--primary-dark)"'}>${['어려움 없음', '함께 살펴볼 부분', '먼저 도와드릴 부분'][x.lv]}</span><span class="dd-chev ${i ? '' : 'open'}" id="lc-${x.code}">▼</span></div></div>
-      <div class="domain-detail-body ${i ? '' : 'open'}" id="lb-${x.code}"><div class="dd-section-label">이렇게 답해 주셨어요</div>${x.items.map(t => `<div class="said">${lifeEsc(t.q)}<b>${lifeEsc(t.a)}</b></div>`).join('') || '<div class="dd-strength">지금은 어려움이 없다고 답해 주셨어요.</div>'}${x.lv ? `<div class="dd-section-label">이렇게 도와드려요</div><div class="dd-solution">${DIR[x.code]}</div>` : ''}</div></div>`).join('') || '<div class="res-card">바라는 것만 고르셔서 어려움은 여쭙지 않았어요. 맞춤 서비스에서 찾은 것을 보세요.</div>'}${disclaimerBlock()}`,
+    domains: `${lifeNeedDetail() || '<div class="res-card">지금은 어려움도 바라는 것도 없다고 답해 주셨어요.</div>'}${disclaimerBlock()}`,
     diagnosis: `<div class="res-card"><h4>들려주신 이야기, 자세히 살펴보기</h4>${lifeNarrative().map(p => `<div class="diag-p">${emph(p)}</div>`).join('')}</div>${disclaimerBlock()}`,
     services: `${lifeServices()}${disclaimerBlock()}`
   };
 }
 function toggleLife(c) { const b = document.getElementById('lb-' + c), open = b.classList.toggle('open'); document.getElementById('lc-' + c).classList.toggle('open', open); }
-const LIFE_STEPS = [{ key: 'summary', label: '종합 결과', emoji: '📊' }, { key: 'domains', label: '영역 보기', emoji: '🧩' }, { key: 'diagnosis', label: '자세히 보기', emoji: '💡' }, { key: 'services', label: '맞춤 서비스', emoji: '📦' }].filter(s => !LIGHT_MODE || s.key !== 'domains');
+const LIFE_STEPS = [{ key: 'summary', label: '종합 결과', emoji: '📊' }, { key: 'domains', label: '욕구 보기', emoji: '🧩' }, { key: 'diagnosis', label: '자세히 보기', emoji: '💡' }, { key: 'services', label: '맞춤 서비스', emoji: '📦' }].filter(s => !LIGHT_MODE || s.key !== 'domains');
 const lifeProCta = () => LIGHT_MODE ? `<div class="res-card" style="border:1.5px solid var(--primary);background:var(--primary-light)"><h4>심화 점검에서 더 볼 수 있어요<span class="plan-tag" style="background:#fff">유료</span></h4><p style="font-size:15.5px;line-height:1.7;margin-bottom:12px">${isOld() ? '66문항으로 몸·마음·살림·집까지 살펴보고,' : '어려운 일의 이유와 정도까지 더 여쭤보고,'} 조건에 맞는지 확인해 신청 가능성과 우리 동네 지원까지 알려 드려요.</p><button class="btn-primary" style="margin-top:0" onclick="goPro()">심화 점검 알아보기</button></div>` : '';
 const lifeTail = () => `<button class="btn-secondary" onclick="lifeAsk('이 기기에 저장된 답변을 모두 지울까요? 되돌릴 수 없어요.','모두 지우기',lifeWipe)">저장된 답변 모두 지우기</button>`;
 function lifeWipe() { try { ['purson_pro_cases', 'purson_cases'].forEach(k => localStorage.removeItem(k)); } catch (e) {} memoryDB = {}; STATE.prof = {}; STATE.stage = null; STATE.goal = null; STATE.answers = {}; STATE.cs = { base: false, sens: false, stat: false, third: false }; STATE.screen = 'consent'; render(); lifeToast('저장된 답변을 모두 지웠어요.'); }
@@ -262,19 +328,18 @@ function renderLifeResult() {
     <div style="flex:1;overflow-y:auto">${T[STATE.resultTab]}${lifeProCta()}<div style="padding:4px 0 24px"><button class="btn-secondary" onclick="STATE.screen='admin';render()">⚙️ 관리자 모드</button>${lifeTail()}<button class="back-btn" onclick="resetToSelect()">처음부터 다시 하기</button><button class="back-btn" onclick="goHome()">퍼슨 시작 화면으로</button></div></div>`);
 }
 // ===== 관리자 사례(청년 · 중장년) =====
-const LIFE_CASES = { y: ['🎒', '24세 구직자', '서울 관악구 · 청년', '월세와 취업 준비 비용이 버거운 사례'], m: ['💼', '52세 퇴직자', '경기 수원시 · 중장년', '일을 그만둔 뒤 살림과 마음이 함께 힘든 사례'] };
-const lifeCaseCards = () => Object.entries(LIFE_CASES).map(([k, [e, n, t, d]]) => `<div class="persona-card" onclick="loadLifeCase('${k}')"><div class="persona-emoji">${e}</div><div class="persona-body"><div class="persona-name">${n}</div><div class="persona-tag">${t}</div><div class="persona-desc">${d}</div></div><div class="persona-arrow">➔</div></div>`).join('');
+const lifeCaseCards = () => Object.entries(LIFE_CASES).map(([k, { e, n, t, d }]) => `<div class="persona-card" onclick="loadLifeCase('${k}')"><div class="persona-emoji">${e}</div><div class="persona-body"><div class="persona-name">${n}</div><div class="persona-tag">${t}</div><div class="persona-desc">${d}</div></div><div class="persona-arrow">➔</div></div>`).join('');
 function loadLifeCase(k) {
-  const c = LR.DEMO[k]; STATE.prof = { ...c.p }; STATE.stage = k; STATE.goal = c.a['시작']; STATE.pack = 'full'; STATE.cs = { base: true, sens: true, stat: false, third: false }; STATE.answers = {};
+  const f = LIFE_CASES[k], c = LR.DEMO[k]; STATE.prof = { ...c.p }; STATE.stage = f.g || k; STATE.goal = c.a['시작']; STATE.pack = 'full'; STATE.cs = { base: true, sens: true, stat: false, third: false }; STATE.answers = {};
   // 실제 응답과 같은 순서로 채워, 간편에서는 대표 문항 답만 쓴다
   for (let n = 0; n < 90; n++) { const q = lifeQuestions().find(x => x.id !== 'intro' && !STATE.answers[x.id]); if (!q) break; const v = c.a[q.id] === undefined ? (q.multi ? [q.vals[q.vals.length - 1]] : 0) : c.a[q.id]; STATE.answers[q.id] = { domain: q.domain, idx: v, ans: (Array.isArray(v) ? v : [v]).map(i => q.options[q.vals.indexOf(i)]).join(', ') }; }
-  lifeSaveCase(true, LIFE_CASES[k][1]); STATE.screen = 'result'; STATE.resultMode = 'tabs'; STATE.resultTab = 'summary'; render();
+  lifeSaveCase(true, f.n); STATE.screen = 'result'; STATE.resultMode = 'tabs'; STATE.resultTab = 'summary'; render();
 }
 const lifeCaseInfo = () => { lifeSync(); const f = LR.order().find(x => x.lv); return { stage: STATE.stage, prof: STATE.prof, goal: STATE.goal, cs: STATE.cs, mode: LIFE_MODE, first: f ? f.name : '어려움 없음' }; };
 function lifeOldCase(p) { STATE.prof = { age: new Date().getFullYear() - +p.ans[2], sido: '서울', gu: '노원구' }; STATE.stage = 'o'; STATE.goal = null; STATE.cs = { base: true, sens: true, stat: false, third: false }; }
 function lifeRestore(c) { STATE.stage = c.stage || 'o'; STATE.prof = c.prof || { age: 75, sido: '', gu: '' }; STATE.goal = c.goal == null ? null : c.goal; STATE.cs = c.cs || { base: true, sens: true }; }
-// 주소 끝의 #case-y / #case-m / #case-o 로 비교용 사례 결과를 바로 연다
-function lifeBoot() { const m = /^#case-([ymo])$/.exec(typeof location === 'undefined' ? '' : location.hash); if (!m) return false; if (m[1] === 'o') loadPersona('p2'); else loadLifeCase(m[1]); return true; }
+// 주소 끝의 #case-y, y2, y3 / #case-m, m2, m3 / #case-o 로 비교용 사례 결과를 바로 연다
+function lifeBoot() { const m = /^#case-([ym][23]?|o)$/.exec(typeof location === 'undefined' ? '' : location.hash); if (!m) return false; if (m[1] === 'o') loadPersona('p2'); else loadLifeCase(m[1]); return true; }
 // 엑셀(CSV): 연령대마다 문항이 다르므로 나온 문항을 모두 열로 쓴다
 function lifeCsv(cases, name) {
   if (!cases.length) return lifeToast('저장된 답변이 없어요.');

@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   const shot = async (n) => { await pg.waitForTimeout(250); await pg.screenshot({ path: `${SHOTS}/${n}.png` }); };
   const U = 'http://127.0.0.1:8765/';
   await pg.goto(U + 'index_pro.html#admin');
-  await pg.click('.persona-card >> nth=4');   // 앞의 두 장은 청년·중장년 사례. 오영자 (수급·등급 외)
+  await pg.click('.persona-card >> nth=8');   // 앞의 여섯 장은 청년·중장년 사례. 오영자 (수급·등급 외)
   await pg.click('.tab-btn:has-text("맞춤 서비스")');
   await shot('01_services_tab');
   const goBtns = await pg.locator('.svc-go').count();
@@ -75,7 +75,7 @@ const { chromium } = require('playwright');
   await pg.click('#pf-back'); await pg.click('#pf-back');
   // 동네 강좌는 강좌가 추천되는 다른 사례(한금자)로 확인
   await pg.goto(U + 'index_pro.html#admin'); await pg.reload();
-  await pg.click('.persona-card >> nth=3');
+  await pg.click('.persona-card >> nth=7');
   await pg.click('.tab-btn:has-text("맞춤 서비스")');
   await pg.click('.pf-entry .btn-primary');
   if (await pg.locator('[data-act="saveRegion"]').count()) await pg.click('[data-act="saveRegion"]');

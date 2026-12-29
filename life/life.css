@@ -38,7 +38,27 @@
 .more{margin:0 0 14px}.more>summary{cursor:pointer;font-size:16px;font-weight:800;color:var(--primary-dark);background:var(--primary-light);border-radius:12px;padding:14px 16px;margin-bottom:12px}
 .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);max-width:420px;width:calc(100% - 40px);background:#2F3B32;color:#fff;border-radius:14px;padding:15px 17px;font-size:15.5px;line-height:1.55;z-index:200}
 .ask-bg{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:210;padding:22px}
-.ask{background:#fff;border-radius:18px;padding:22px;max-width:400px;width:100%;font-size:17px;line-height:1.6}
-.ask div{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.ask .btn-primary,.ask .btn-secondary{margin:0;padding:14px;box-shadow:none}
+.ask-bg .ask{background:#fff;border-radius:18px;padding:22px;max-width:400px;width:100%;font-size:17px;line-height:1.6}
+.ask-bg .ask div{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}.ask-bg .ask .btn-primary,.ask-bg .ask .btn-secondary{margin:0;padding:14px;box-shadow:none}
 .plan-tag{font-size:12px;font-weight:800;border-radius:6px;padding:3px 8px;margin-left:6px;background:var(--primary-light);color:var(--primary-dark);vertical-align:middle}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 청년·중장년: 욕구별 서비스 */
+.need{margin-bottom:26px}
+.need-h{display:flex;gap:12px;align-items:flex-start;margin:4px 2px 12px}
+.need-h b{font-size:19px;line-height:1.4;word-break:keep-all}.need-h p{font-size:15px;line-height:1.55;color:var(--text-sub);margin-top:2px;word-break:keep-all}
+.svc-card.info ul,.svc-card.info ol{margin:0 0 10px;padding-left:20px;font-size:15.5px;line-height:1.65}.svc-card.info li{margin-bottom:4px;word-break:keep-all}
+.svc-card.info ul{list-style:disc}.svc-card.info ol{list-style:decimal}
+.svc-card .ih,.svc-reason .rh{font-size:15px;font-weight:800;color:var(--primary-dark);margin:10px 0 5px}.svc-reason .rh{color:#7A6420;margin-top:0}
+.svc-card .facts{border-top:1px solid var(--border-light);margin:0 0 10px}
+.facts>div{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--border-light);font-size:15px;line-height:1.6}
+.svc-card .facts dt{margin:0;font-size:14.5px;color:var(--primary-dark)}.svc-card .facts dd{word-break:keep-all;overflow-wrap:anywhere}
+.good{font-size:15px;line-height:1.65;background:#EEF5EF;border-radius:12px;padding:11px 13px;margin-bottom:8px;color:#2F4A38;word-break:keep-all}.good b{display:block;margin-bottom:3px}
+.svc-card.info .svc-first{font-size:15px;line-height:1.65;color:#435847;background:var(--primary-light);border-radius:10px;padding:10px 13px;word-break:keep-all}
+.svc-card.info a.telbtn{display:block;text-align:center;border:1.5px solid var(--primary);border-radius:12px;padding:11px;margin-top:10px;text-decoration:none}
+.svc-card .say{font-size:15px;line-height:1.65;background:var(--bg-color);border-radius:10px;padding:10px 13px}
+.lk{border:none;background:none;padding:0;font:inherit;font-weight:700;color:var(--primary-dark);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.also{font-size:15px;line-height:1.65;color:var(--text-sub);margin:2px 4px 0}
+.mini{font-size:15px;line-height:1.55;color:var(--text-sub);padding:9px 0;border-bottom:1px solid var(--border-light)}.mini:last-child{border:none}.mini b{display:block}
+.plan{margin-top:12px;background:var(--primary-light);border-radius:12px;padding:4px 14px}
+.plan div{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px 0;font-size:15px;line-height:1.6}.plan div+div{border-top:1px solid rgba(74,101,80,.18)}
+.svc-reason .wn{display:inline-block;font-size:13px;font-weight:800;color:#8A4B3D;background:#FBEFEA;border-radius:999px;padding:2px 9px;margin:2px 7px 2px 0}

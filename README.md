@@ -4,6 +4,8 @@
 
 - 시작: `index.html` → 심화 점검 `index_pro.html`(66문항) / 간편 점검 `index_entry.html`(29문항)
 - 관리자 사례로 바로 보기: `index_pro.html#admin`
+- 청년·중장년 사례: `index_pro.html#case-y` `#case-y2` `#case-y3` `#case-m` `#case-m2` `#case-m3`
+- 청년·중장년 서비스 상세, 욕구별 설명, 사례는 `life/info.js`에서 고칩니다. 금액과 조건은 `SVC_CHECKED` 날짜 기준입니다.
 - 돌봄 계획 바로 열기: `index_pro.html#plan`
 
 ## 두 트랙 퍼널 (2026-11)
